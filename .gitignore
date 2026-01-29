@@ -1,0 +1,13 @@
+# Java
+target/
+*.class
+
+# IntelliJ
+.idea/
+*.iml
+
+# Node / frontend
+node_modules/
+
+# OS
+.DS_Store

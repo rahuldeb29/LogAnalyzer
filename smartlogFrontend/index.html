@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Log Analyzer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #eef2f3, #dfe6e9);
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2d3436;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+        }
+
+        .upload-section {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        input[type="file"] {
+            flex: 1;
+        }
+
+        button {
+            background: #0984e3;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #086cd1;
+        }
+
+        .status {
+            margin-top: 10px;
+            font-style: italic;
+            color: #636e72;
+        }
+
+        .summary {
+            margin: 20px 0;
+            padding: 12px;
+            background: #f1f2f6;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        .error-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .error-item {
+            background: #fafafa;
+            border-left: 5px solid #d63031;
+            padding: 12px 14px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .error-message {
+            font-size: 14px;
+            color: #2d3436;
+            padding-right: 10px;
+        }
+
+        .count {
+            background: #d63031;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 12px;
+            color: #636e72;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Smart Log Analyzer</h1>
+
+    <div class="card">
+        <div class="upload-section">
+            <input type="file" id="logFile" accept=".log">
+            <button onclick="uploadLog()">Analyze Log</button>
+        </div>
+
+        <div id="status" class="status"></div>
+        <div id="summary" class="summary" style="display:none;"></div>
+
+        <div id="results" class="error-list"></div>
+    </div>
+
+    <footer>
+        Smart Log Analyzer • Backend: Spring Boot • Frontend: Vanilla JS
+    </footer>
+</div>
+
+<script>
+    async function uploadLog() {
+        const fileInput = document.getElementById("logFile");
+        const status = document.getElementById("status");
+        const summary = document.getElementById("summary");
+        const results = document.getElementById("results");
+
+        status.textContent = "";
+        summary.style.display = "none";
+        results.innerHTML = "";
+
+        if (!fileInput.files.length) {
+            alert("Please select a .log file");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        status.textContent = "Analyzing log file...";
+
+        try {
+            const response = await fetch("http://localhost:8080/api/analyze", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            status.textContent = "";
+
+            summary.style.display = "block";
+            summary.textContent = `File: ${data.fileName} | Total Errors: ${data.totalErrors}`;
+
+            const entries = Object.entries(data.errors)
+                .sort((a, b) => b[1] - a[1]);
+
+            entries.forEach(([message, count]) => {
+                const div = document.createElement("div");
+                div.className = "error-item";
+
+                div.innerHTML = `
+                    <div class="error-message">${message}</div>
+                    <div class="count">${count}</div>
+                `;
+
+                results.appendChild(div);
+            });
+
+        } catch (err) {
+            status.textContent = "Failed to connect to backend";
+            console.error(err);
+        }
+    }
+</script>
+
+</body>
+</html>
